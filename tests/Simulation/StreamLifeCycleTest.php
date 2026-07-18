@@ -6,6 +6,9 @@ namespace Tests\MockTesting\Simulation;
 
 use Hibla\HttpClient\Http;
 
+use function Hibla\await;
+use function Hibla\delay;
+
 beforeEach(function () {
     Http::startTesting();
 });
@@ -21,6 +24,8 @@ describe('StreamingResponse Lifecycle Edge Cases', function () {
 
         $chunk1 = $response->readAsync(5)->wait();
         expect($chunk1)->toBe('part1');
+
+        await(delay(0.02));
 
         $fullBody = $response->body();
         expect($fullBody)->toBe('part1part2part3');

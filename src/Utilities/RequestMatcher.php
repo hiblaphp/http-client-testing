@@ -10,7 +10,7 @@ class RequestMatcher
 {
     /**
      * @param array<int, MockedRequest> $mocks
-     * @param array<int, mixed> $options
+     * @param array<int|string, mixed> $options
      *
      * @return array{mock: MockedRequest, index: int}|null
      */

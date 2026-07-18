@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hibla\HttpClient\Testing\Utilities;
 
 use Hibla\HttpClient\Response;
+use Hibla\HttpClient\SSE\SSEResponse;
 use Hibla\HttpClient\StreamingResponse;
 use Hibla\HttpClient\Testing\MockedRequest;
 use Hibla\HttpClient\Testing\Utilities\Executors\SSERequestExecutor;
@@ -99,12 +100,12 @@ class RequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param mixed $reconnectConfig
      *
-     * @return PromiseInterface<\Hibla\HttpClient\SSE\SSEResponse>
+     * @return PromiseInterface<SSEResponse>
      */
     public function executeSSE(
         string $url,

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Tests\Simulation;
+
 use Hibla\HttpClient\Http;
 use Hibla\HttpClient\Testing\TestingHttpHandler;
 
@@ -26,7 +28,9 @@ describe('Streaming Features', function () {
             $receivedChunks[] = $chunk;
         };
 
-        Http::stream('/stream', $onChunkCallback)->wait();
+        $response = Http::stream('/stream', $onChunkCallback)->wait();
+
+        $response->readAllAsync()->wait();
 
         Http::assertStreamMade('/stream');
         expect($receivedChunks)->toBe(['first chunk', ' second chunk', ' last chunk']);

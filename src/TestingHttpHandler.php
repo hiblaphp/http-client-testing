@@ -524,8 +524,6 @@ class TestingHttpHandler extends HttpHandler implements
     ): PromiseInterface {
         $mockedRequests = array_values($this->mockedRequests);
 
-        // Keep the original $options array intact (retaining both string and integer keys) 
-        // so that the '_hibla_stream' property and other context values are not discarded
         $innerPromise = $this->requestExecutor->executeSSE(
             $url,
             $options,

@@ -33,7 +33,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param mixed $reconnectConfig
@@ -153,7 +153,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions // <-- FIXED: Updated PHPDoc
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param mixed $reconnectConfig
@@ -190,7 +190,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions // <-- FIXED: Updated PHPDoc
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param array{mock: MockedRequest, index: int}|null $initialMatch
@@ -223,7 +223,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      * @param list<MockedRequest> $mockedRequests
      * @param array{mock: MockedRequest, index: int}|null $initialMatch
      */
@@ -286,9 +286,9 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      *
-     * @return array<int, mixed>
+     * @return array<int|string, mixed>
      */
     private function addLastEventId(array $curlOptions, ?string $lastEventId): array
     {
