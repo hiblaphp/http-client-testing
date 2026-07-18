@@ -524,11 +524,11 @@ class TestingHttpHandler extends HttpHandler implements
     ): PromiseInterface {
         $mockedRequests = array_values($this->mockedRequests);
 
-        $curlOnlyOptions = array_filter($options, 'is_int', ARRAY_FILTER_USE_KEY);
-
+        // Keep the original $options array intact (retaining both string and integer keys) 
+        // so that the '_hibla_stream' property and other context values are not discarded
         $innerPromise = $this->requestExecutor->executeSSE(
             $url,
-            $curlOnlyOptions,
+            $options,
             $mockedRequests,
             $this->globalSettings,
             $onEvent,
