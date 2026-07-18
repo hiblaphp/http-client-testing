@@ -10,7 +10,9 @@ use Hibla\HttpClient\Testing\MockedRequest;
 use Hibla\HttpClient\Testing\Utilities\RequestMatcher;
 use Hibla\HttpClient\Testing\Utilities\RequestRecorder;
 use Hibla\HttpClient\Testing\Utilities\ResponseFactory;
+use Hibla\HttpClient\Utils\HiblaStreamAdapter;
 use Hibla\Promise\Interfaces\PromiseInterface;
+use Hibla\Stream\Interfaces\ReadableStreamInterface;
 
 class SSERequestExecutor
 {
@@ -31,7 +33,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param mixed $reconnectConfig
@@ -48,9 +50,32 @@ class SSERequestExecutor
         ?callable $parentSSE = null,
         $reconnectConfig = null
     ): PromiseInterface {
-        $method = 'GET';
 
-        // Check for a matching mock FIRST before evaluating retry settings
+        $hiblaStream = $curlOptions['_hibla_stream'] ?? null;
+        if ($hiblaStream instanceof ReadableStreamInterface) {
+            $adapter = new HiblaStreamAdapter($hiblaStream);
+            $bufferedBody = $adapter->getContents();
+
+            $curlOptions[CURLOPT_POSTFIELDS] = $bufferedBody;
+            unset($curlOptions['_hibla_stream']);
+            unset($curlOptions[CURLOPT_UPLOAD]);
+            unset($curlOptions[CURLOPT_READFUNCTION]);
+
+            if (isset($curlOptions[CURLOPT_HTTPHEADER]) && is_array($curlOptions[CURLOPT_HTTPHEADER])) {
+                $curlOptions[CURLOPT_HTTPHEADER] = array_values(array_filter(
+                    $curlOptions[CURLOPT_HTTPHEADER],
+                    function ($header) {
+                        return ! (is_string($header) && stripos($header, 'Transfer-Encoding: chunked') !== false);
+                    }
+                ));
+            }
+        }
+
+        $method = $curlOptions[CURLOPT_CUSTOMREQUEST] ?? (isset($curlOptions[CURLOPT_POSTFIELDS]) ? 'POST' : 'GET');
+        if (! is_string($method)) {
+            $method = 'GET';
+        }
+
         $match = $this->requestMatcher->findMatchingMock($mockedRequests, $method, $url, $curlOptions);
 
         if ($match === null) {
@@ -80,7 +105,8 @@ class SSERequestExecutor
                 $onError,
                 $reconnectConfig,
                 $parentSSE,
-                $match
+                $match,
+                $method
             );
         }
 
@@ -127,7 +153,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions // <-- FIXED: Updated PHPDoc
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param mixed $reconnectConfig
@@ -158,13 +184,13 @@ class SSERequestExecutor
         }
 
         /** @var PromiseInterface<\Hibla\HttpClient\SSE\SSEResponse> $result */
-        $result = $parentSSE($url, [], $onEvent, $onError, $reconnectConfig);
+        $result = $parentSSE($url, $curlOptions, $onEvent, $onError, $reconnectConfig);
 
         return $result;
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions // <-- FIXED: Updated PHPDoc
      * @param list<MockedRequest> $mockedRequests
      * @param array<string, mixed> $globalSettings
      * @param array{mock: MockedRequest, index: int}|null $initialMatch
@@ -180,10 +206,9 @@ class SSERequestExecutor
         ?callable $onError,
         \Hibla\HttpClient\SSE\SSEReconnectConfig $reconnectConfig,
         ?callable $parentSSE,
-        ?array $initialMatch = null
+        ?array $initialMatch = null,
+        string $method = 'GET'
     ): PromiseInterface {
-        $method = 'GET';
-
         $mockProvider = $this->createMockProvider($method, $url, $curlOptions, $mockedRequests, $initialMatch);
 
         $onReconnectCallback = $reconnectConfig->onReconnect;
@@ -198,7 +223,7 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      * @param list<MockedRequest> $mockedRequests
      * @param array{mock: MockedRequest, index: int}|null $initialMatch
      */
@@ -261,9 +286,9 @@ class SSERequestExecutor
     }
 
     /**
-     * @param array<int, mixed> $curlOptions
+     * @param array<int|string, mixed> $curlOptions
      *
-     * @return array<int, mixed>
+     * @return array<int|string, mixed>
      */
     private function addLastEventId(array $curlOptions, ?string $lastEventId): array
     {

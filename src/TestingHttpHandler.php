@@ -524,11 +524,9 @@ class TestingHttpHandler extends HttpHandler implements
     ): PromiseInterface {
         $mockedRequests = array_values($this->mockedRequests);
 
-        $curlOnlyOptions = array_filter($options, 'is_int', ARRAY_FILTER_USE_KEY);
-
         $innerPromise = $this->requestExecutor->executeSSE(
             $url,
-            $curlOnlyOptions,
+            $options,
             $mockedRequests,
             $this->globalSettings,
             $onEvent,

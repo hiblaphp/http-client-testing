@@ -14,8 +14,10 @@ use Hibla\HttpClient\Testing\Utilities\RequestMatcher;
 use Hibla\HttpClient\Testing\Utilities\RequestRecorder;
 use Hibla\HttpClient\Testing\Utilities\ResponseFactory;
 use Hibla\HttpClient\Testing\Utilities\Validators\RequestValidator;
+use Hibla\HttpClient\Utils\HiblaStreamAdapter;
 use Hibla\HttpClient\ValueObjects\RetryConfig;
 use Hibla\Promise\Interfaces\PromiseInterface;
+use Hibla\Stream\Interfaces\ReadableStreamInterface;
 
 class StandardRequestExecutor
 {
@@ -68,6 +70,28 @@ class StandardRequestExecutor
         ?RetryConfig $retryConfig = null,
         ?callable $parentSendRequest = null
     ): PromiseInterface {
+
+        $hiblaStream = $curlOptions['_hibla_stream'] ?? null;
+        if ($hiblaStream instanceof ReadableStreamInterface) {
+            $adapter = new HiblaStreamAdapter($hiblaStream);
+            $bufferedBody = $adapter->getContents();
+
+            $curlOptions[CURLOPT_POSTFIELDS] = $bufferedBody;
+            unset($curlOptions['_hibla_stream']);
+            unset($curlOptions[CURLOPT_UPLOAD]);
+            unset($curlOptions[CURLOPT_READFUNCTION]);
+
+            // Strip out 'Transfer-Encoding: chunked' since we have fully buffered the body
+            if (isset($curlOptions[CURLOPT_HTTPHEADER]) && is_array($curlOptions[CURLOPT_HTTPHEADER])) {
+                $curlOptions[CURLOPT_HTTPHEADER] = array_values(array_filter(
+                    $curlOptions[CURLOPT_HTTPHEADER],
+                    function ($header) {
+                        return ! (is_string($header) && stripos($header, 'Transfer-Encoding: chunked') !== false);
+                    }
+                ));
+            }
+        }
+
         /** @var array<int, mixed> $curlOnlyOptions */
         $curlOnlyOptions = array_filter($curlOptions, 'is_int', ARRAY_FILTER_USE_KEY);
 
@@ -114,7 +138,7 @@ class StandardRequestExecutor
      */
     private function extractMethod(array $curlOptions): string
     {
-        $method = $curlOptions[CURLOPT_CUSTOMREQUEST] ?? 'GET';
+        $method = $curlOptions[CURLOPT_CUSTOMREQUEST] ?? (isset($curlOptions[CURLOPT_POSTFIELDS]) ? 'POST' : 'GET');
 
         return is_string($method) ? $method : 'GET';
     }
